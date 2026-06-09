@@ -1,0 +1,47 @@
+Package: forestFireRisk
+Type: Package
+Title: Cartographie du Risque d'Incendie de Foret en Milieu Mediterraneen
+Version: 0.1.0
+Authors@R:
+    person("Youssef", "Sabri", email = "youssef.sabri@example.com",
+           role = c("aut", "cre"))
+Description: Outils pour estimer, cartographier et suivre le risque d'incendie
+    de foret en milieu mediterraneen. Le package fournit un indice
+    meteorologique simplifie (Fire Weather Index), l'import de donnees meteo
+    et d'historiques d'incendies, le chargement de couches raster (NDVI,
+    occupation du sol, modele numerique de terrain), le calcul d'un indice de
+    risque composite, un modele de classification Random Forest base sur des
+    presences et des pseudo-absences, la prediction spatiale, la cartographie,
+    l'animation temporelle et la generation de bulletins automatiques. Des
+    jeux de donnees d'exemple simules permettent d'executer l'ensemble du
+    workflow hors-ligne.
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+Roxygen: list(markdown = TRUE)
+Depends:
+    R (>= 4.1.0)
+Imports:
+    terra,
+    sf,
+    randomForest,
+    pROC,
+    ggplot2,
+    stats,
+    utils,
+    grDevices
+Suggests:
+    readxl,
+    gifski,
+    magick,
+    rmarkdown,
+    knitr,
+    testthat (>= 3.0.0),
+    usethis,
+    tidyterra,
+    geodata
+VignetteBuilder: knitr
+Config/testthat/edition: 3
+URL: https://github.com/USERNAME/forestFireRisk
+BugReports: https://github.com/USERNAME/forestFireRisk/issues
+Config/roxygen2/version: 8.0.0

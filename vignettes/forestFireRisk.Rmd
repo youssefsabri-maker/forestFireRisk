@@ -1,0 +1,152 @@
+---
+title: "Cartographier le risque d'incendie avec forestFireRisk"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Cartographier le risque d'incendie avec forestFireRisk}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE, comment = "#>", fig.width = 6, fig.height = 5,
+  message = FALSE, warning = FALSE
+)
+can_run <- requireNamespace("terra", quietly = TRUE) &&
+  requireNamespace("sf", quietly = TRUE) &&
+  requireNamespace("randomForest", quietly = TRUE) &&
+  requireNamespace("pROC", quietly = TRUE)
+knitr::opts_chunk$set(eval = can_run)
+```
+
+```{r}
+library(forestFireRisk)
+```
+
+Cette vignette deroule l'ensemble du workflow sur une petite zone d'etude
+simulee, pour rester reproductible hors-ligne. Les fonctions de chargement
+acceptent egalement des fichiers reels via `source = "local"`.
+
+## 1. Zone d'etude et donnees meteo
+
+```{r}
+ext <- c(-5.2, -4.6, 34.9, 35.4)  # nord du Maroc
+
+# Meteo journaliere simulee sur un ete
+set.seed(1)
+meteo <- data.frame(
+  date = seq(as.Date("2023-06-01"), by = "day", length.out = 60),
+  temp = round(runif(60, 26, 40), 1),
+  rh   = round(runif(60, 15, 55), 0),
+  wind = round(runif(60, 1, 8), 1),
+  rain = c(rep(0, 50), 8, rep(0, 9))
+)
+head(meteo)
+```
+
+## 2. Indice meteo simplifie (FWI)
+
+```{r, fig.alt="Evolution du FWI"}
+meteo <- calc_simple_fwi(meteo)
+table(meteo$fwi_class)
+
+plot(meteo$date, meteo$fwi, type = "l", lwd = 2, col = "#B22222",
+     xlab = "Date", ylab = "FWI (0-100)", main = "Indice de risque journalier")
+```
+
+## 3. Couches environnementales
+
+```{r, fig.alt="NDVI simule"}
+ndvi <- download_ndvi(ext, source = "simulate", n = 50)
+dem  <- load_dem(ext, source = "simulate", n = 50)
+lc   <- load_landcover(ext, source = "simulate", n = 50)
+
+plot_risk_map(ndvi, title = "NDVI (simule)")
+```
+
+## 4. Indice de risque composite
+
+```{r, fig.alt="Carte de risque composite"}
+fwi_actuel <- tail(meteo$fwi, 1)
+risk <- calculate_risk_index(
+  fwi = fwi_actuel, ndvi = ndvi,
+  slope = dem[["slope"]], landcover = lc
+)
+plot_risk_map(risk[["risk_score"]], title = "Indice de risque composite")
+```
+
+## 5. Verification de la multicolinearite (VIF)
+
+Avant d'entrainer le modele, on construit la pile de predicteurs et on verifie
+qu'ils ne sont pas redondants (methode VIF stepwise, seance 4).
+
+```{r}
+# Construction de la pile de predicteurs
+predictors <- c(ndvi, dem[["slope"]], lc)
+names(predictors) <- c("ndvi", "slope", "landcover")
+
+# Calcul et elimination pas-a-pas
+vif_result <- calc_vif(predictors, threshold = 5)
+vif_result$vif
+vif_result$retained
+
+# On ne conserve que les variables retenues
+predictors <- predictors[[vif_result$retained]]
+```
+
+## 6. Modele Random Forest (presence / pseudo-absence)
+
+```{r}
+set.seed(7)
+fires <- sf::st_as_sf(
+  data.frame(lon = runif(40, ext[1], ext[2]),
+             lat = runif(40, ext[3], ext[4])),
+  coords = c("lon", "lat"), crs = 4326)
+
+rf <- train_rf_model(fires, predictors, study_area = ext,
+                     ratio = 1, ntree = 200)
+rf$importance
+```
+
+## 7. Evaluation
+
+```{r, fig.alt="Courbe ROC"}
+ev <- evaluate_model(rf)
+ev$metrics
+ev$confusion
+```
+
+## 8. Prediction spatiale et cartographie
+
+```{r, fig.alt="Probabilite d'incendie predite"}
+prob <- predict_fire_risk(rf, predictors)
+plot_risk_map(prob[["fire_prob"]], title = "Probabilite d'incendie predite",
+              fire_points = fires)
+```
+
+## 9. Resume spatial du risque
+
+```{r}
+res <- summarize_risk(prob[["fire_prob"]])
+res$stats
+res$classes
+```
+
+## 10. Bulletin automatique
+
+```{r, eval=FALSE}
+generate_bulletin(
+  risk_level = as.character(tail(meteo$fwi_class, 1)),
+  sensitive_zones = c("Versant sud", "Lisiere forestiere nord"),
+  critical_weather = data.frame(
+    variable = c("Temperature", "Humidite", "Vent"),
+    valeur = c(paste0(tail(meteo$temp, 1), " C"),
+               paste0(tail(meteo$rh, 1), " %"),
+               paste0(tail(meteo$wind, 1), " m/s"))),
+  recommendations = c("Interdire les feux de plein air",
+                      "Renforcer la surveillance des acces forestiers"),
+  output = tempfile(fileext = ".html"))
+```
+
+> L'indice FWI est une version **simplifiee et pedagogique** : il ne remplace
+> pas un indice operationnel valide.

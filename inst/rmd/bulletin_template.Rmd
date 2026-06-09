@@ -1,0 +1,72 @@
+---
+params:
+  title: "Bulletin de risque d'incendie"
+  date: ""
+  risk_level: ""
+  sensitive_zones: null
+  critical_weather: null
+  recommendations: null
+  risk_map_png: null
+title: "`r params$title`"
+date: "`r params$date`"
+output:
+  html_document:
+    theme: readable
+  pdf_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+```
+
+## Niveau de risque global
+
+**`r toupper(as.character(params$risk_level))`**
+
+```{r carte, fig.cap="Carte de risque", out.width="100%"}
+if (!is.null(params$risk_map_png) && file.exists(params$risk_map_png)) {
+  knitr::include_graphics(params$risk_map_png)
+}
+```
+
+## Zones sensibles
+
+```{r zones, results='asis'}
+zs <- params$sensitive_zones
+if (is.null(zs)) {
+  cat("_Aucune zone sensible renseignee._\n")
+} else if (is.data.frame(zs)) {
+  knitr::kable(zs)
+} else {
+  cat(paste0("- ", zs, collapse = "\n"))
+}
+```
+
+## Conditions meteo critiques
+
+```{r meteo}
+cw <- params$critical_weather
+if (is.null(cw)) {
+  cat("Aucune condition critique renseignee.")
+} else if (is.data.frame(cw)) {
+  knitr::kable(cw)
+} else {
+  knitr::kable(data.frame(condition = unlist(cw)))
+}
+```
+
+## Recommandations de prevention
+
+```{r reco, results='asis'}
+rc <- params$recommendations
+if (is.null(rc)) {
+  cat("_Aucune recommandation._\n")
+} else {
+  cat(paste0("- ", rc, collapse = "\n"))
+}
+```
+
+---
+
+*Bulletin genere automatiquement avec le package R `forestFireRisk`. Indice de
+risque pedagogique simplifie : ne pas utiliser en contexte operationnel.*
