@@ -42,6 +42,6 @@ Suggests:
     geodata
 VignetteBuilder: knitr
 Config/testthat/edition: 3
-URL: https://github.com/USERNAME/forestFireRisk
-BugReports: https://github.com/USERNAME/forestFireRisk/issues
+URL: https://github.com/youssefsabri-maker/forestFireRisk
+BugReports: https://github.com/youssefsabri-maker/forestFireRisk/issues
 Config/roxygen2/version: 8.0.0

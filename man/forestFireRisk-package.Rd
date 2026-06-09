@@ -37,17 +37,17 @@ Service, Ottawa.
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://github.com/USERNAME/forestFireRisk}
-  \item Report bugs at \url{https://github.com/USERNAME/forestFireRisk/issues}
+  \item \url{https://github.com/youssefsabri-maker/forestFireRisk}
+  \item Report bugs at \url{https://github.com/youssefsabri-maker/forestFireRisk/issues}
 }
 
 }
 \author{
-\strong{Maintainer}: Youssef Sabri \email{youssef.sabri@example.com}
+\strong{Maintainer}: Youssef Sabri \email{youssef.sabri@iav.ac.ma}
 
 Authors:
 \itemize{
-  \item Youssef Sabri \email{youssef.sabri@example.com}
+  \item Youssef Sabri \email{youssef.sabri@iav.ac.ma}
 }
 
 }
