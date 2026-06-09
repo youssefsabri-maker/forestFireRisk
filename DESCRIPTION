@@ -3,7 +3,7 @@ Type: Package
 Title: Cartographie du Risque d'Incendie de Foret en Milieu Mediterraneen
 Version: 0.1.0
 Authors@R:
-    person("Youssef", "Sabri", email = "youssef.sabri@example.com",
+    person("Youssef", "Sabri", email = "youssef.sabri@iav.ac.ma",
            role = c("aut", "cre"))
 Description: Outils pour estimer, cartographier et suivre le risque d'incendie
     de foret en milieu mediterraneen. Le package fournit un indice
