@@ -28,6 +28,74 @@ remotes::install_github("youssefsabri-maker/forestFireRisk", build_vignettes = T
 
 ------------------------------------------------------------------------
 
+## Workflow
+
+``` r
+library(forestFireRisk)
+library(sf)
+
+# 1. Donnees meteo
+meteo <- import_weather_data("meteo.csv")
+meteo <- calc_simple_fwi(meteo)
+
+# 2. Couches environnementales
+ext  <- c(-5.2, -4.6, 34.9, 35.4)
+ndvi <- download_ndvi(ext, source = "simulate")
+dem  <- load_dem(ext, source = "download")   # SRTM reel via geodata
+lc   <- load_landcover(ext, source = "simulate")
+
+# 3. Indice de risque composite
+risk <- calculate_risk_index(
+  fwi      = tail(meteo$fwi, 1),
+  ndvi     = ndvi,
+  slope    = dem[["slope"]],
+  landcover = lc
+)
+
+# 4. Verification de la multicolinearite (VIF)
+predictors <- c(ndvi, dem[["slope"]], lc)
+names(predictors) <- c("ndvi", "slope", "landcover")
+vif_res    <- calc_vif(predictors, threshold = 5)
+predictors <- predictors[[vif_res$retained]]
+
+# 5. Points d'incendie
+fires <- import_fire_history("incendies.csv",
+                             lon_col = "lon", lat_col = "lat")
+
+# 6. Entrainement Random Forest (presence / pseudo-absence)
+rf <- train_rf_model(fires, predictors, study_area = ext, ntree = 500)
+
+# 7. Evaluation du modele
+ev <- evaluate_model(rf)
+ev$metrics
+#>       metric value
+#> 1   accuracy 0.791
+#> 2  precision 0.783
+#> 3     recall 0.812
+#> 4        auc 0.847
+
+# 8. Prediction spatiale
+prob <- predict_fire_risk(rf, predictors)
+
+# 9. Cartographie
+plot_risk_map(prob[["fire_prob"]],
+              title      = "Probabilite d'incendie",
+              fire_points = fires)
+
+# 10. Resume spatial
+summarize_risk(prob[["fire_prob"]])
+
+# 11. Bulletin automatique
+generate_bulletin(
+  risk_level       = as.character(tail(meteo$fwi_class, 1)),
+  sensitive_zones  = c("Versant sud", "Lisiere nord"),
+  recommendations  = c("Interdire les feux", "Renforcer la surveillance"),
+  output           = "bulletin.html"
+)
+```
+
+------------------------------------------------------------------------
+
 ## Resultats : workflow complet
 
 ### Indice FWI journalier (Fire Weather Index)
